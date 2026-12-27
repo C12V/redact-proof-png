@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>redact-proof-png | Tarja Seletiva Verificavel</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" id="brandMark"></div>
+        <div>
+          <h1>redact-proof-png</h1>
+          <p class="subtitle">Tarja irreversivel com Quadtree Merkle + ECDSA P-256 em PNG unico</p>
+        </div>
+      </div>
+      <nav class="mode-tabs" aria-label="Modos de operacao">
+        <button type="button" class="tab-btn active" data-mode="sign">1. Assinar e Tarjar</button>
+        <button type="button" class="tab-btn" data-mode="retarget">2. Re-Tarjar (B -> C)</button>
+        <button type="button" class="tab-btn" data-mode="verify">3. Verificador Forense</button>
+      </nav>
+      <div class="key-badge" id="headerKeyBadge" title="Identicon da chave ativa">
+        <div id="headerIdenticon" class="identicon-slot"></div>
+        <div class="key-badge-meta">
+          <span class="badge-label">Chave ativa</span>
+          <span id="headerKeyFp" class="mono small">gerando...</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="viewport-pane">
+        <div class="viewport-toolbar">
+          <div class="toolbar-group">
+            <span id="viewportStatus" class="status-pill">Pronto</span>
+            <span id="imageMeta" class="mono small muted">640 x 480 | RGB-8 | tile 32px</span>
+          </div>
+          <div class="toolbar-group">
+            <label class="toggle-chip">
+              <input type="checkbox" id="toggleGrid" checked>
+              <span>Grade Quadtree</span>
+            </label>
+            <button type="button" class="btn-ghost" id="btnClearBoxes">Limpar tarjas</button>
+          </div>
+        </div>
+
+        <div class="canvas-stage" id="canvasStage">
+          <div class="canvas-frame">
+            <canvas id="mainCanvas" width="640" height="480"></canvas>
+            <div id="dropOverlay" class="drop-overlay hidden">Solte um arquivo PNG ou imagem local aqui</div>
+          </div>
+        </div>
+
+        <div class="legend-bar" id="legendBar">
+          <span class="legend-item"><i class="swatch swatch-open"></i>Tile aberto / verificado</span>
+          <span class="legend-item"><i class="swatch swatch-redact"></i>Tarja irreversivel / podado</span>
+          <span class="legend-item"><i class="swatch swatch-tamper"></i>Tile adulterado</span>
+          <span class="legend-hint" id="canvasHint">Arraste sobre o documento para marcar retangulos de tarja (snap automatico para tiles).</span>
+        </div>
+      </section>
+
+      <aside class="inspector-pane">
+        <section class="panel" id="panelSign">
+          <h2>Documento de Origem (Emissor A)</h2>
+          <div class="doc-grid">
+            <button type="button" class="doc-btn active" data-doc="holerite">Holerite</button>
+            <button type="button" class="doc-btn" data-doc="pix">Comprovante PIX</button>
+            <button type="button" class="doc-btn" data-doc="contrato">Contrato</button>
+          </div>
+          <div class="row-actions">
+            <label class="btn-secondary file-label">
+              <span>Carregar imagem</span>
+              <input type="file" id="inputSourceImage" accept="image/*" hidden>
+            </label>
+            <button type="button" class="btn-secondary" id="btnApplySuggested">Tarja sugerida</button>
+          </div>
+
+          <div class="field-group">
+            <label for="actorNameA">Nome do Emissor A</label>
+            <input type="text" id="actorNameA" value="Emissor A" maxlength="48">
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">Tiles totais</span>
+              <span id="statTotalSign" class="stat-value mono">300</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Tarjados</span>
+              <span id="statRedactSign" class="stat-value mono warn">0</span>
+            </div>
+          </div>
+
+          <button type="button" class="btn-primary full" id="btnSignExport">Assinar e Gerar PNG (chunk mkPr)</button>
+          <div class="row-actions">
+            <button type="button" class="btn-secondary" id="btnDownloadSigned" disabled>Baixar PNG</button>
+            <button type="button" class="btn-secondary" id="btnSendToB" disabled>Enviar p/ B -> C</button>
+          </div>
+          <button type="button" class="btn-ghost full" id="btnSendToVerifyFromA" disabled>Abrir no Verificador Forense</button>
+        </section>
+
+        <section class="panel hidden" id="panelRetarget">
+          <h2>Re-Tarjamento Transitivo (B -> C)</h2>
+          <p class="panel-desc">Carregue um PNG assinado por A, marque novas tarjas como B e exporte um novo PNG mantendo a assinatura original de A valida.</p>
+          <div class="row-actions">
+            <label class="btn-secondary file-label full">
+              <span>Carregar PNG assinado por A</span>
+              <input type="file" id="inputSignedForB" accept="image/png" hidden>
+            </label>
+          </div>
+          <div class="field-group">
+            <label for="actorNameB">Nome do Intermediario B</label>
+            <input type="text" id="actorNameB" value="Intermediario B" maxlength="48">
+          </div>
+          <label class="toggle-row">
+            <input type="checkbox" id="chkAppendB" checked>
+            <span>Anexar co-assinatura ECDSA de B na cadeia</span>
+          </label>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">Ja tarjados (A)</span>
+              <span id="statPrevRedactB" class="stat-value mono">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Novas tarjas (B)</span>
+              <span id="statNewRedactB" class="stat-value mono warn">0</span>
+            </div>
+          </div>
+          <div id="chainStatusB" class="callout">Aguardando PNG assinado por A.</div>
+          <button type="button" class="btn-primary full" id="btnApplyRetarget" disabled>Aplicar Re-Tarja e Gerar PNG (C)</button>
+          <div class="row-actions">
+            <button type="button" class="btn-secondary" id="btnDownloadC" disabled>Baixar PNG (C)</button>
+            <button type="button" class="btn-secondary" id="btnSendCToVerify" disabled>Verificar C</button>
+          </div>
+        </section>
+
+        <section class="panel hidden" id="panelVerify">
+          <h2>Verificador Forense Offline</h2>
+          <div class="row-actions">
+            <label class="btn-secondary file-label full">
+              <span>Abrir PNG para inspecao</span>
+              <input type="file" id="inputVerifyPng" accept="image/png" hidden>
+            </label>
+          </div>
+
+          <div id="verifyBanner" class="verify-banner neutral">
+            <strong id="verifyTitle">Nenhum arquivo verificado</strong>
+            <span id="verifyDetail" class="small">Gere um PNG no modo 1 ou carregue um arquivo local.</span>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">Verificados</span>
+              <span id="statOkVerify" class="stat-value mono ok">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Podados</span>
+              <span id="statPrunedVerify" class="stat-value mono warn">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Adulterados</span>
+              <span id="statTamperedVerify" class="stat-value mono bad">0</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Subarvores</span>
+              <span id="statSubtreeVerify" class="stat-value mono">0</span>
+            </div>
+          </div>
+
+          <div class="row-actions">
+            <button type="button" class="btn-danger" id="btnSimulateTamper" disabled>Simular Adulteracao</button>
+            <button type="button" class="btn-secondary" id="btnRestoreOriginal" disabled>Restaurar</button>
+          </div>
+
+          <div class="subpanel">
+            <h3>Tile Selecionado</h3>
+            <p id="tileInspectorText" class="mono small muted">Clique em qualquer tile do canvas para inspecionar estado, coordenadas e hash.</p>
+          </div>
+
+          <div class="subpanel">
+            <h3>Cadeia de Assinaturas ECDSA P-256</h3>
+            <div id="chainList" class="chain-list"></div>
+          </div>
+
+          <div class="subpanel">
+            <h3>Chunks do Arquivo PNG</h3>
+            <div id="chunkList" class="chunk-list mono small"></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Chave ECDSA P-256</h2>
+          <div class="key-card">
+            <div id="panelIdenticon" class="identicon-slot large"></div>
+            <div class="key-card-info">
+              <span class="stat-label">Fingerprint SHA-256</span>
+              <span id="panelKeyFp" class="mono small break-all">-</span>
+            </div>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="btn-secondary" id="btnNewKey">Nova chave</button>
+            <button type="button" class="btn-secondary" id="btnExportPub">Exportar Pub JWK</button>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="btn-ghost" id="btnExportPriv">Exportar Priv JWK</button>
+            <label class="btn-ghost file-label">
+              <span>Importar JWK</span>
+              <input type="file" id="inputImportJwk" accept="application/json,.jwk" hidden>
+            </label>
+          </div>
+        </section>
+
+        <section class="panel" id="panelCommitment">
+          <h2>Compromisso Merkle (Root)</h2>
+          <dl class="kv-list mono small">
+            <dt>Merkle Root</dt>
+            <dd id="kvRoot" class="break-all">-</dd>
+            <dt>Tamanho mkPr</dt>
+            <dd id="kvProofSize">-</dd>
+            <dt>Carimbo UTC</dt>
+            <dd id="kvTimestamp">-</dd>
+            <dt>Dimensoes</dt>
+            <dd id="kvDims">-</dd>
+          </dl>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script defer src="js/crc32.js"></script>
+  <script defer src="js/merkle-quadtree.js"></script>
+  <script defer src="js/png-codec.js"></script>
+  <script defer src="js/crypto-sign.js"></script>
+  <script defer src="js/sample-docs.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
