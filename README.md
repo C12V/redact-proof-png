@@ -1,5 +1,7 @@
 # redact-proof-png
 
+[![CI](https://github.com/C12V/redact-proof-png/actions/workflows/ci.yml/badge.svg)](https://github.com/C12V/redact-proof-png/actions/workflows/ci.yml)
+
 Ferramenta web offline para aplicar tarjas irreversiveis em documentos PNG mantendo prova criptografica de autenticidade dos trechos nao tarjados em um unico arquivo `.png`.
 
 Todo o processamento roda no navegador via Web Crypto API e `CompressionStream`/`DecompressionStream`, sem servidor, sem CDNs externas e sem dependencias npm.
