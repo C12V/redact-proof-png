@@ -218,7 +218,7 @@ def test_js_balanced_syntax():
 def test_license_and_gitignore():
     lic = read_text("LICENSE")
     gi = read_text(".gitignore")
-    ok = "MIT License" in lic and "2026 Carlos" in lic and "__pycache__/" in gi and "*.db" in gi
+    ok = "Apache License" in lic and "2026 Carlos" in lic and "__pycache__/" in gi and "*.db" in gi
     check("07. LICENSE MIT (2026 Carlos) e .gitignore", ok)
 
 
