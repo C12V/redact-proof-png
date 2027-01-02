@@ -217,9 +217,10 @@ def test_js_balanced_syntax():
 
 def test_license_and_gitignore():
     lic = read_text("LICENSE")
+    notice = read_text("NOTICE")
     gi = read_text(".gitignore")
-    ok = "Apache License" in lic and "2026 Carlos" in lic and "__pycache__/" in gi and "*.db" in gi
-    check("07. LICENSE MIT (2026 Carlos) e .gitignore", ok)
+    ok = "Apache License" in lic and "2026 Carlos" in notice and "__pycache__/" in gi and "*.db" in gi
+    check("07. LICENSE Apache-2.0 + NOTICE (2026 Carlos) e .gitignore", ok)
 
 
 def test_crc32_module():
